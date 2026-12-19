@@ -1,5 +1,5 @@
 // SE PUEDE BORRAR ESTE ARCHIVO ERA PARA PROBAR LA CONEXION
-
+// pnpm exec node src/test-db.js
 import prisma from "./config/prisma.js";
 
 const comprobarConexion = async () => {

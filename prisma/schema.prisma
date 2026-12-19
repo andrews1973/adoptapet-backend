@@ -12,6 +12,8 @@ datasource db {
 
 // ==========================================
 // ENUMS
+// son un tipo de dato especial que permite definir una lista cerrada de valores 
+// constantes y permitidos para un campo dentro de tu base de datos.
 // ==========================================
 
 enum SexoMascota {

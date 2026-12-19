@@ -1,15 +1,14 @@
-// app.js se encarga de configurar nuestra aplicación Express.
 import express from "express";
+
+import healthRoutes from "./routes/health.routes.js";
 
 // Creamos la aplicación Express.
 const app = express();
 
-// Ruta principal.
-app.get("/", (req, res) => {
+// Middleware para interpretar JSON.
+app.use(express.json());
 
-    res.send("Bienvenido a la API de AdoptaPet");
+// Registramos las rutas.
+app.use("/api/v1/health", healthRoutes);
 
-});
-
-// Exportamos la aplicación para poder utilizarla desde otros archivos. (server.js)
 export default app;

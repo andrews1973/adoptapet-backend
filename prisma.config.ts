@@ -5,18 +5,16 @@ import { defineConfig, env } from "prisma/config";
 
 // Configuración de Prisma.
 export default defineConfig({
-
-    // Ubicación del esquema.
     schema: "prisma/schema.prisma",
 
-    // Ubicación de las migraciones.
     migrations: {
-        path: "prisma/migrations"
+        path: "prisma/migrations",
+
+        // Comando para ejecutar los datos iniciales.
+        seed: "node prisma/seed.js"
     },
 
-    // Conexión a PostgreSQL.
     datasource: {
         url: env("DATABASE_URL")
     }
-
 });
