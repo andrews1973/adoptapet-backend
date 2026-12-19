@@ -1,0 +1,196 @@
+ // Generador de Prisma Client.
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+// Configuración de PostgreSQL.
+// La URL de conexión está definida en prisma.config.ts.
+datasource db {
+  provider = "postgresql"
+}
+
+// ==========================================
+// ENUMS
+// ==========================================
+
+enum SexoMascota {
+  macho
+  hembra
+}
+
+enum TamanoMascota {
+  pequeno
+  mediano
+  grande
+}
+
+enum EstadoMascota {
+  disponible
+  adoptada
+  inactiva
+}
+
+enum EstadoSolicitud {
+  pendiente
+  en_revision
+  aceptada
+  rechazada
+  cancelada
+}
+
+enum TipoCita {
+  visita
+  entrevista
+}
+
+enum EstadoCita {
+  pendiente
+  confirmada
+  cancelada
+  realizada
+  no_asistida
+}
+
+// ==========================================
+// ROLES
+// ==========================================
+
+model Rol {
+  id       Int       @id @default(autoincrement())
+  nombre   String    @unique @db.VarChar(30)
+
+  usuarios Usuario[]
+
+  @@map("roles")
+}
+
+// ==========================================
+// USUARIOS
+// ==========================================
+
+model Usuario {
+  id            String   @id @default(uuid()) @db.Uuid
+  firebaseUid   String   @unique @map("firebase_uid") @db.VarChar(128)
+  nombre        String   @db.VarChar(100)
+  apellidos     String   @db.VarChar(150)
+  email         String   @unique @db.VarChar(150)
+  telefono      String?  @db.VarChar(20)
+  roleId        Int      @map("role_id")
+  fechaRegistro DateTime @default(now()) @map("fecha_registro") @db.Timestamptz
+
+  // Relaciones.
+  rol               Rol                        @relation(fields: [roleId], references: [id])
+  solicitudes       SolicitudAdopcion[]
+  citas             Cita[]                     @relation("UsuarioCitas")
+  citasGestionadas  Cita[]                     @relation("CitasGestionadas")
+  historial         HistorialEstadoSolicitud[] @relation("UsuarioResponsable")
+
+  @@map("usuarios")
+}
+
+// ==========================================
+// ESPECIES
+// ==========================================
+
+model Especie {
+  id       Int       @id @default(autoincrement())
+  nombre   String    @unique @db.VarChar(50)
+
+  mascotas Mascota[]
+
+  @@map("especies")
+}
+
+// ==========================================
+// MASCOTAS
+// ==========================================
+
+model Mascota {
+  id              String        @id @default(uuid()) @db.Uuid
+  nombre          String        @db.VarChar(100)
+  especieId       Int           @map("especie_id")
+  raza            String?       @db.VarChar(100)
+  sexo            SexoMascota
+  tamano          TamanoMascota
+  fechaNacimiento DateTime?     @map("fecha_nacimiento") @db.Date
+  descripcion     String        @db.Text
+  imagenUrl       String?       @map("imagen_url") @db.Text
+  estado          EstadoMascota @default(disponible)
+  fechaAlta       DateTime      @default(now()) @map("fecha_alta") @db.Timestamptz
+
+  // Relaciones.
+  especie      Especie             @relation(fields: [especieId], references: [id])
+  solicitudes  SolicitudAdopcion[]
+  citas        Cita[]
+
+  @@map("mascotas")
+}
+
+// ==========================================
+// SOLICITUDES DE ADOPCIÓN
+// ==========================================
+
+model SolicitudAdopcion {
+  id                 String          @id @default(uuid()) @db.Uuid
+  usuarioId          String          @map("usuario_id") @db.Uuid
+  mascotaId          String          @map("mascota_id") @db.Uuid
+  estado             EstadoSolicitud @default(pendiente)
+  mensaje            String?         @db.Text
+  fechaSolicitud     DateTime        @default(now()) @map("fecha_solicitud") @db.Timestamptz
+  fechaActualizacion DateTime        @updatedAt @map("fecha_actualizacion") @db.Timestamptz
+
+  // Relaciones.
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+  mascota   Mascota @relation(fields: [mascotaId], references: [id])
+  citas     Cita[]
+  historial HistorialEstadoSolicitud[]
+
+  @@map("solicitudes_adopcion")
+}
+
+// ==========================================
+// CITAS
+// ==========================================
+
+model Cita {
+  id              String     @id @default(uuid()) @db.Uuid
+  usuarioId       String     @map("usuario_id") @db.Uuid
+  mascotaId       String     @map("mascota_id") @db.Uuid
+  solicitudId     String?    @map("solicitud_id") @db.Uuid
+  gestionadoPorId String?    @map("gestionado_por_id") @db.Uuid
+  tipo            TipoCita
+  fechaInicio     DateTime   @map("fecha_inicio") @db.Timestamptz
+  fechaFin        DateTime   @map("fecha_fin") @db.Timestamptz
+  estado          EstadoCita @default(pendiente)
+  observaciones   String?    @db.Text
+  fechaCreacion   DateTime   @default(now()) @map("fecha_creacion") @db.Timestamptz
+
+  // Relaciones.
+  usuario       Usuario            @relation("UsuarioCitas", fields: [usuarioId], references: [id])
+  mascota       Mascota            @relation(fields: [mascotaId], references: [id])
+  solicitud     SolicitudAdopcion? @relation(fields: [solicitudId], references: [id])
+  gestionadoPor Usuario?           @relation("CitasGestionadas", fields: [gestionadoPorId], references: [id])
+
+  @@map("citas")
+}
+
+// ==========================================
+// HISTORIAL DE ESTADOS DE SOLICITUDES
+// ==========================================
+
+model HistorialEstadoSolicitud {
+  id                   String          @id @default(uuid()) @db.Uuid
+  solicitudId          String          @map("solicitud_id") @db.Uuid
+  estadoAnterior       EstadoSolicitud? @map("estado_anterior")
+  estadoNuevo          EstadoSolicitud  @map("estado_nuevo")
+  fechaCambio          DateTime         @default(now()) @map("fecha_cambio") @db.Timestamptz
+  usuarioResponsableId String?          @map("usuario_responsable_id") @db.Uuid
+  observaciones        String?          @db.Text
+
+  // Relaciones.
+  solicitud          SolicitudAdopcion @relation(fields: [solicitudId], references: [id])
+  usuarioResponsable Usuario?          @relation("UsuarioResponsable", fields: [usuarioResponsableId], references: [id])
+
+  @@map("historial_estados_solicitudes")
+}
