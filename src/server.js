@@ -1,6 +1,6 @@
 // Cargamos las variables de entorno.
 import "dotenv/config";
-// Este archivo será el encargado de arrancar poner en marcha el servidor HTTP.
+// Este archivo será el encargado de arrancar poner en marcha el servidor HTTP en vez de app.js
 // Recuperamos la aplicación Express que hemos exportado desde app.js.
 import app from "./app.js";
 

@@ -1,4 +1,4 @@
- // Generador de Prisma Client.
+ // Generador de Prisma Client. pnpm prisma generate
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -64,7 +64,7 @@ model Rol {
 
   usuarios Usuario[]
 
-  @@map("roles")
+  @@map("roles") // Nombre real de la tabla en PostgreSQL
 }
 
 // ==========================================
@@ -88,7 +88,7 @@ model Usuario {
   citasGestionadas  Cita[]                     @relation("CitasGestionadas")
   historial         HistorialEstadoSolicitud[] @relation("UsuarioResponsable")
 
-  @@map("usuarios")
+  @@map("usuarios") // Nombre real de la tabla en PostgreSQL
 }
 
 // ==========================================
@@ -101,7 +101,7 @@ model Especie {
 
   mascotas Mascota[]
 
-  @@map("especies")
+  @@map("especies") // Nombre real de la tabla en PostgreSQL
 }
 
 // ==========================================
@@ -126,7 +126,7 @@ model Mascota {
   solicitudes  SolicitudAdopcion[]
   citas        Cita[]
 
-  @@map("mascotas")
+  @@map("mascotas") // Nombre real de la tabla en PostgreSQL
 }
 
 // ==========================================
