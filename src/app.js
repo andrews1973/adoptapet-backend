@@ -7,6 +7,7 @@ import mascotaRoutes from "./routes/mascota.routes.js";
 const app = express();
 
 // Middleware para interpretar JSON.
+// express.json() debe estar antes de las rutas para que Express pueda interpretar los JSON enviados desde Postman.
 app.use(express.json());
 
 // Registramos las rutas.

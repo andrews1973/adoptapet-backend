@@ -1,6 +1,7 @@
 
 import { Router } from "express";
 
+// Controladores.
 import {
     getMascotas,
     getMascotaById,
@@ -9,21 +10,59 @@ import {
     deleteMascota
 } from "../controllers/mascota.controller.js";
 
+// Middleware de validación.
+import { validarCampos } from "../middlewares/validarCampos.js";
+
+// Validaciones de mascotas.
+import {
+    validarIdMascota,
+    validarCrearMascota,
+    validarActualizarMascota,
+    validarFiltrosMascotas
+} from "../middlewares/mascota.validators.js";
+
 const router = Router();
 
 // Obtener todas las mascotas.
-router.get("/", getMascotas);
+router.get(
+    "/",
+    validarFiltrosMascotas,
+    validarCampos,
+    getMascotas
+);
 
-// Obtener una mascota por ID.
-router.get("/:id", getMascotaById);
+// Obtener una mascota por su ID.
+router.get(
+    "/:id",
+    validarIdMascota,
+    validarCampos,
+    getMascotaById
+);
 
 // Crear una mascota.
-router.post("/", createMascota);
+router.post(
+    "/",
+    validarCrearMascota,
+    validarCampos,
+    createMascota
+);
 
 // Actualizar una mascota.
-router.put("/:id", updateMascota);
+router.put(
+    "/:id",
+    validarIdMascota,
+    validarActualizarMascota,
+    validarCampos,
+    updateMascota
+);
 
 // Eliminar una mascota.
-router.delete("/:id", deleteMascota);
+router.delete(
+    "/:id",
+    validarIdMascota,
+    validarCampos,
+    deleteMascota
+);
 
 export default router;
+

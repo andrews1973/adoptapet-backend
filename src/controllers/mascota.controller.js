@@ -1,27 +1,53 @@
-
 import MascotaModel from "../models/mascota.model.js";
 
 // ========================================
 // OBTENER TODAS LAS MASCOTAS
 // ========================================
 
+// Obtener mascotas disponibles con filtros opcionales.
+// GET /api/v1/mascotas?especieId=1&sexo=hembra
 export const getMascotas = async (req, res) => {
     try {
-        // Buscamos todas las mascotas.
-        const mascotas = await MascotaModel.findAll();
+        const { especieId, sexo, tamano, edadMin, edadMax } = req.query;
+
+        // Convertimos los valores numéricos recibidos desde la URL.
+        const filtros = {};
+
+        if (especieId !== undefined) {
+            filtros.especieId = Number(especieId);
+        }
+
+        if (sexo !== undefined) {
+            filtros.sexo = sexo;
+        }
+
+        if (tamano !== undefined) {
+            filtros.tamano = tamano;
+        }
+
+        if (edadMin !== undefined) {
+            filtros.edadMin = Number(edadMin);
+        }
+
+        if (edadMax !== undefined) {
+            filtros.edadMax = Number(edadMax);
+        }
+
+        const mascotas = await MascotaModel.findAll(filtros);
 
         return res.status(200).json({
             ok: true,
             msg: "Mascotas encontradas",
+            total: mascotas.length,
             mascotas
         });
 
     } catch (error) {
-        console.log(error);
+        console.error("Error obteniendo las mascotas:", error);
 
         return res.status(500).json({
             ok: false,
-            msg: "Error del servidor"
+            msg: "Error al obtener las mascotas"
         });
     }
 };
@@ -32,10 +58,8 @@ export const getMascotas = async (req, res) => {
 
 export const getMascotaById = async (req, res) => {
     try {
-        // Recuperamos el ID de los parámetros de la URL.
         const { id } = req.params;
 
-        // Buscamos la mascota.
         const mascota = await MascotaModel.findById(id);
 
         if (!mascota) {
@@ -52,7 +76,7 @@ export const getMascotaById = async (req, res) => {
         });
 
     } catch (error) {
-        console.log(error);
+        console.error("Error obteniendo la mascota:", error);
 
         return res.status(500).json({
             ok: false,
@@ -65,9 +89,9 @@ export const getMascotaById = async (req, res) => {
 // CREAR UNA MASCOTA
 // ========================================
 
+// Crear una nueva mascota.
 export const createMascota = async (req, res) => {
     try {
-        // Recuperamos los datos enviados en el body.
         const {
             nombre,
             especieId,
@@ -76,30 +100,45 @@ export const createMascota = async (req, res) => {
             tamano,
             fechaNacimiento,
             descripcion,
-            imagenUrl
+            imagenUrl,
+            microchip
         } = req.body;
 
-        // Comprobamos los campos obligatorios.
-        if (!nombre || !especieId || !sexo || !tamano || !descripcion) {
+        // Comprobar que la especie existe.
+        const especieExiste = await MascotaModel.existsEspecie(especieId);
+
+        if (!especieExiste) {
             return res.status(400).json({
                 ok: false,
-                msg: "Faltan campos obligatorios"
+                msg: "La especie indicada no existe"
             });
         }
 
-        // Creamos la mascota.
-        const mascota = await MascotaModel.create({
+        // Comprobar si el microchip ya está registrado.
+        if (microchip) {
+            const microchipExiste = await MascotaModel.existsMicrochip(microchip);
+
+            if (microchipExiste) {
+                return res.status(409).json({
+                    ok: false,
+                    msg: "Ya existe una mascota registrada con ese microchip"
+                });
+            }
+        }
+
+        const datosMascota = {
             nombre,
             especieId,
             raza,
             sexo,
             tamano,
-            fechaNacimiento: fechaNacimiento
-                ? new Date(fechaNacimiento)
-                : null,
+            fechaNacimiento: fechaNacimiento ? new Date(fechaNacimiento) : null,
             descripcion,
-            imagenUrl
-        });
+            imagenUrl,
+            microchip: microchip || null
+        };
+
+        const mascota = await MascotaModel.create(datosMascota);
 
         return res.status(201).json({
             ok: true,
@@ -108,11 +147,19 @@ export const createMascota = async (req, res) => {
         });
 
     } catch (error) {
-        console.log(error);
+        console.error("Error creando la mascota:", error);
+
+        // Prisma P2002: se ha intentado guardar un valor único duplicado.
+        if (error.code === "P2002") {
+            return res.status(409).json({
+                ok: false,
+                msg: "El microchip o el código de identificación ya están registrados"
+            });
+        }
 
         return res.status(500).json({
             ok: false,
-            msg: "Error del servidor"
+            msg: "Error interno al crear la mascota"
         });
     }
 };
@@ -123,29 +170,67 @@ export const createMascota = async (req, res) => {
 
 export const updateMascota = async (req, res) => {
     try {
-        // Recuperamos el ID de la URL.
         const { id } = req.params;
 
-        // Recuperamos los datos que queremos actualizar.
         const {
             nombre,
             especieId,
             raza,
             sexo,
             tamano,
+            microchip,
             fechaNacimiento,
             descripcion,
             imagenUrl,
             estado
         } = req.body;
 
-        // Construimos el objeto con los datos recibidos.
+        // Comprobamos que la mascota existe.
+        const mascotaActual = await MascotaModel.findById(id);
+
+        if (!mascotaActual) {
+            return res.status(404).json({
+                ok: false,
+                msg: "Mascota no encontrada"
+            });
+        }
+
+        // Comprobamos la especie solo si se quiere modificar.
+        if (especieId !== undefined) {
+            const especieExiste = await MascotaModel.existsEspecie(especieId);
+
+            if (!especieExiste) {
+                return res.status(400).json({
+                    ok: false,
+                    msg: "La especie seleccionada no existe"
+                });
+            }
+        }
+
+        // Comprobamos el microchip solo si se quiere modificar.
+        if (
+            microchip !== undefined &&
+            microchip !== mascotaActual.microchip &&
+            microchip !== null
+        ) {
+            const microchipExiste = await MascotaModel.existsMicrochip(microchip);
+
+            if (microchipExiste) {
+                return res.status(409).json({
+                    ok: false,
+                    msg: "Ya existe otra mascota registrada con ese microchip"
+                });
+            }
+        }
+
+        // Construimos los datos que vamos a actualizar.
         const datosMascota = {
             nombre,
             especieId,
             raza,
             sexo,
             tamano,
+            microchip,
             fechaNacimiento: fechaNacimiento !== undefined
                 ? fechaNacimiento ? new Date(fechaNacimiento) : null
                 : undefined,
@@ -154,14 +239,13 @@ export const updateMascota = async (req, res) => {
             estado
         };
 
-        // Eliminamos las propiedades que no se han enviado.
+        // Eliminamos los campos que no se han enviado.
         Object.keys(datosMascota).forEach((campo) => {
             if (datosMascota[campo] === undefined) {
                 delete datosMascota[campo];
             }
         });
 
-        // Actualizamos la mascota.
         const mascota = await MascotaModel.update(id, datosMascota);
 
         return res.status(200).json({
@@ -171,12 +255,20 @@ export const updateMascota = async (req, res) => {
         });
 
     } catch (error) {
-        console.log(error);
+        console.error("Error actualizando la mascota:", error);
 
         if (error.code === "P2025") {
             return res.status(404).json({
                 ok: false,
                 msg: "Mascota no encontrada"
+            });
+        }
+
+        // Prisma P2002: se ha intentado guardar un microchip duplicado.
+        if (error.code === "P2002") {
+            return res.status(409).json({
+                ok: false,
+                msg: "Ya existe otra mascota registrada con ese microchip"
             });
         }
 
@@ -188,25 +280,23 @@ export const updateMascota = async (req, res) => {
 };
 
 // ========================================
-// ELIMINAR UNA MASCOTA
+// DAR DE BAJA UNA MASCOTA
 // ========================================
 
 export const deleteMascota = async (req, res) => {
     try {
-        // Recuperamos el ID de la URL.
         const { id } = req.params;
 
-        // Eliminamos la mascota.
         const mascota = await MascotaModel.delete(id);
 
         return res.status(200).json({
             ok: true,
-            msg: "Mascota eliminada correctamente",
+            msg: "Mascota dada de baja correctamente",
             mascota
         });
 
     } catch (error) {
-        console.log(error);
+        console.error("Error dando de baja la mascota:", error);
 
         if (error.code === "P2025") {
             return res.status(404).json({

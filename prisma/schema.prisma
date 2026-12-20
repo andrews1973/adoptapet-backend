@@ -107,26 +107,28 @@ model Especie {
 // ==========================================
 // MASCOTAS
 // ==========================================
-
+// podria haber dos mascotas con el mismo nombre y datos asi que creamos microchip y codigoIdentificacion
 model Mascota {
-  id              String        @id @default(uuid()) @db.Uuid
-  nombre          String        @db.VarChar(100)
-  especieId       Int           @map("especie_id")
-  raza            String?       @db.VarChar(100)
-  sexo            SexoMascota
-  tamano          TamanoMascota
-  fechaNacimiento DateTime?     @map("fecha_nacimiento") @db.Date
-  descripcion     String        @db.Text
-  imagenUrl       String?       @map("imagen_url") @db.Text
-  estado          EstadoMascota @default(disponible)
-  fechaAlta       DateTime      @default(now()) @map("fecha_alta") @db.Timestamptz
+  id                  String        @id @default(uuid()) @db.Uuid
+  codigoIdentificacion String       @unique @map("codigo_identificacion") @db.VarChar(30)
+  microchip           String?       @unique @db.VarChar(30)
+  nombre              String        @db.VarChar(100)
+  especieId           Int           @map("especie_id")
+  raza                String?       @db.VarChar(100)
+  sexo                SexoMascota
+  tamano              TamanoMascota
+  fechaNacimiento     DateTime?     @map("fecha_nacimiento") @db.Date
+  descripcion         String        @db.Text
+  imagenUrl           String?       @map("imagen_url") @db.Text
+  estado              EstadoMascota @default(disponible)
+  fechaAlta           DateTime      @default(now()) @map("fecha_alta") @db.Timestamptz
 
   // Relaciones.
   especie      Especie             @relation(fields: [especieId], references: [id])
   solicitudes  SolicitudAdopcion[]
   citas        Cita[]
 
-  @@map("mascotas") // Nombre real de la tabla en PostgreSQL
+  @@map("mascotas")
 }
 
 // ==========================================
