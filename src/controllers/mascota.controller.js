@@ -1,3 +1,4 @@
+
 import MascotaModel from "../models/mascota.model.js";
 
 // ========================================
@@ -6,9 +7,18 @@ import MascotaModel from "../models/mascota.model.js";
 
 // Obtener mascotas disponibles con filtros opcionales.
 // GET /api/v1/mascotas?especieId=1&sexo=hembra
+// GET /api/v1/mascotas?pagina=1&limite=9
 export const getMascotas = async (req, res) => {
     try {
-        const { especieId, sexo, tamano, edadMin, edadMax } = req.query;
+        const {
+            especieId,
+            sexo,
+            tamano,
+            edadMin,
+            edadMax,
+            pagina = 1,
+            limite = 9
+        } = req.query;
 
         // Convertimos los valores numéricos recibidos desde la URL.
         const filtros = {};
@@ -33,13 +43,26 @@ export const getMascotas = async (req, res) => {
             filtros.edadMax = Number(edadMax);
         }
 
-        const mascotas = await MascotaModel.findAll(filtros);
+        // Convertimos los parámetros de paginación a números.
+        const paginacion = {
+            pagina: Number(pagina),
+            limite: Number(limite)
+        };
+
+        // Obtenemos las mascotas de la página y el total de registros.
+        const resultado = await MascotaModel.findAll(filtros, paginacion);
+
+        // Calculamos el número total de páginas.
+        const totalPaginas = Math.ceil(resultado.total / paginacion.limite);
 
         return res.status(200).json({
             ok: true,
             msg: "Mascotas encontradas",
-            total: mascotas.length,
-            mascotas
+            total: resultado.total,
+            pagina: paginacion.pagina,
+            limite: paginacion.limite,
+            totalPaginas,
+            mascotas: resultado.mascotas
         });
 
     } catch (error) {

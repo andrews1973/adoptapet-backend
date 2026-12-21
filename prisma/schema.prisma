@@ -80,6 +80,7 @@ model Usuario {
   telefono      String?  @db.VarChar(20)
   roleId        Int      @map("role_id")
   fechaRegistro DateTime @default(now()) @map("fecha_registro") @db.Timestamptz
+  // Los nombres físicos de PostgreSQL pueden ser diferentes gracias a @map()
 
   // Relaciones.
   rol               Rol                        @relation(fields: [roleId], references: [id])
@@ -123,7 +124,7 @@ model Mascota {
   estado              EstadoMascota @default(disponible)
   fechaAlta           DateTime      @default(now()) @map("fecha_alta") @db.Timestamptz
 
-  // Relaciones.
+  // Relaciones. tablas relacionadas con mascota, parecido a hacer un join (en prima include)
   especie      Especie             @relation(fields: [especieId], references: [id])
   solicitudes  SolicitudAdopcion[]
   citas        Cita[]
@@ -181,6 +182,9 @@ model Cita {
 
 // ==========================================
 // HISTORIAL DE ESTADOS DE SOLICITUDES
+// registra cada cambio de estado de una solicitud de adpocion y la fecha en que se produjo pemitiendo consultar su evolución
+// Su finalidad es que podamos saber no solamente en qué estado se encuentra actualmente una solicitud, 
+// sino también qué estados ha tenido anteriormente y cómo ha evolucionado
 // ==========================================
 
 model HistorialEstadoSolicitud {

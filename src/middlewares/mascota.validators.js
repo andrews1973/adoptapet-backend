@@ -223,6 +223,19 @@ export const validarFiltrosMascotas = [
         .withMessage("La edad máxima debe ser un entero entre 0 y 30")
         .toInt(),
 
+    // Validaciones de paginación.
+    query("pagina")
+        .optional()
+        .isInt({ min: 1 })
+        .withMessage("La página debe ser un entero mayor o igual que 1")
+        .toInt(),
+
+    query("limite")
+        .optional()
+        .isInt({ min: 1, max: 50 })
+        .withMessage("El límite debe ser un entero entre 1 y 50")
+        .toInt(),
+
     query().custom((datos) => {
         const { edadMin, edadMax } = datos;
 
