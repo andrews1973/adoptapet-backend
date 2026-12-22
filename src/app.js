@@ -3,6 +3,7 @@ import cors from "cors";
 
 import healthRoutes from "./routes/health.routes.js";
 import mascotaRoutes from "./routes/mascota.routes.js";
+import especieRoutes from "./routes/especie.routes.js";
 
 // Creamos la aplicación Express.
 const app = express();
@@ -20,5 +21,6 @@ app.use(express.json());
 // Registramos las rutas.
 app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/mascotas", mascotaRoutes);
+app.use("/api/v1/especies", especieRoutes);
 
 export default app;
