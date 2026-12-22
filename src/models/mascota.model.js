@@ -117,10 +117,18 @@ const MascotaModel = {
     },
 
     // Obtener una mascota por su ID. findUnique(): devuelve un único registro o null si no existe. id String @id @default(uuid()) @db.Uuid es unico
+    // incluyendo su especie, el nombre, de la tabla especies.
     async findById(id) {
         return await prisma.mascota.findUnique({
             where: {
                 id: id,
+            },
+            include: {
+                especie: {
+                    select: {
+                        nombre: true,
+                    },
+                },
             },
         });
     },
