@@ -1,6 +1,6 @@
 
 import MascotaModel from "../models/mascota.model.js";
-
+import { construirFiltrosMascotas } from "../helpers/mascota.helper.js";
 // ========================================
 // OBTENER TODAS LAS MASCOTAS
 // ========================================
@@ -10,44 +10,7 @@ import MascotaModel from "../models/mascota.model.js";
 // GET /api/v1/mascotas?pagina=1&limite=9
 export const getMascotas = async (req, res) => {
     try {
-        const {
-            especieId,
-            sexo,
-            tamano,
-            edadMin,
-            edadMax,
-            pagina = 1,
-            limite = 9
-        } = req.query;
-
-        // Convertimos los valores numéricos recibidos desde la URL.
-        const filtros = {};
-
-        if (especieId !== undefined) {
-            filtros.especieId = Number(especieId);
-        }
-
-        if (sexo !== undefined) {
-            filtros.sexo = sexo;
-        }
-
-        if (tamano !== undefined) {
-            filtros.tamano = tamano;
-        }
-
-        if (edadMin !== undefined) {
-            filtros.edadMin = Number(edadMin);
-        }
-
-        if (edadMax !== undefined) {
-            filtros.edadMax = Number(edadMax);
-        }
-
-        // Convertimos los parámetros de paginación a números.
-        const paginacion = {
-            pagina: Number(pagina),
-            limite: Number(limite)
-        };
+        const { filtros, paginacion } = construirFiltrosMascotas(req.query);
 
         // Obtenemos las mascotas de la página y el total de registros.
         const resultado = await MascotaModel.findAll(filtros, paginacion);
@@ -67,6 +30,47 @@ export const getMascotas = async (req, res) => {
 
     } catch (error) {
         console.error("Error obteniendo las mascotas:", error);
+
+        return res.status(500).json({
+            ok: false,
+            msg: "Error al obtener las mascotas"
+        });
+    }
+};
+
+// ========================================
+// OBTENER TODAS LAS MASCOTAS PARA ADMINISTRACIÓN
+// ========================================
+
+// Obtener mascotas de todos los estados con filtros opcionales.
+// GET /api/v1/mascotas/admin
+// GET /api/v1/mascotas/admin?estado=inactiva
+// Este controlador no crea otra consulta Prisma. 
+// Llama al mismo findAll() que utiliza el catálogo, pero le pasa todosLosEstados: true
+export const getMascotasAdmin = async (req, res) => {
+    try {
+        const { filtros, paginacion } = construirFiltrosMascotas(
+            req.query,
+            true
+        );
+        // Obtenemos las mascotas de la página y el total de registros.
+        const resultado = await MascotaModel.findAll(filtros, paginacion);
+
+        // Calculamos el número total de páginas.
+        const totalPaginas = Math.ceil(resultado.total / paginacion.limite);
+
+        return res.status(200).json({
+            ok: true,
+            msg: "Mascotas encontradas",
+            total: resultado.total,
+            pagina: paginacion.pagina,
+            limite: paginacion.limite,
+            totalPaginas,
+            mascotas: resultado.mascotas
+        });
+
+    } catch (error) {
+        console.error("Error obteniendo las mascotas para administración:", error);
 
         return res.status(500).json({
             ok: false,

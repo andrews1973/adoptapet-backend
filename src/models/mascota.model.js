@@ -1,3 +1,4 @@
+
 import prisma from "../config/prisma.js";
 import { randomBytes } from "node:crypto";
 
@@ -6,27 +7,42 @@ const MascotaModel = {
     // NO fecha_alta  fechaAlta  DateTime  @default(now()) @map("fecha_alta") @db.Timestamptz
     // Prisma utiliza el nombre del campo definido en schema.prisma.
     // El atributo @map("fecha_alta") solamente indica que en PostgreSQL la columna se llama fecha_alta
-    // NO HAGO TRY CATH EN EL MODELO
+    // NO HAGO TRY CATCH EN EL MODELO
     /*
-            Podemos dejar que Prisma lance el error directamente y capturarlo en el controlado 
-            Como nuestra función es async, si Prisma produce un error, nuestra función también devuelve una promesa rechazada.
-            El error no desaparece por no tener try/catch. Se propaga automáticamente.
-            dejaMOS que el error se propague y el controlador lo captura y lo muestra. Así evitamos duplicar código y mantenemos las responsabilidades separadas.
+        Podemos dejar que Prisma lance el error directamente y capturarlo en el controlador.
+        Como nuestra función es async, si Prisma produce un error, nuestra función también devuelve una promesa rechazada.
+        El error no desaparece por no tener try/catch. Se propaga automáticamente.
+        Dejamos que el error se propague y el controlador lo captura y lo muestra.
+        Así evitamos duplicar código y mantenemos las responsabilidades separadas.
     */
     async findAll(filtros = {}, paginacion = {}) {
-        const { especieId, sexo, tamano, edadMin, edadMax } = filtros;
+        const { nombre, especieId, sexo, tamano, edadMin, edadMax, microchip } = filtros;
         const { pagina = 1, limite = 9 } = paginacion;
 
-        // Los nombres de filtros los he decido yo, 
-        // no son Los nombres utilizados dentro de where que deben corresponder a los campos de Prisma en schema.prisma 
-        // Los nombres físicos de PostgreSQL pueden ser diferentes gracias a @map()
+        // Los nombres de filtros los he decidido yo,
+        // no son los nombres utilizados dentro de where, que deben corresponder a los campos de Prisma en schema.prisma.
+        // Los nombres físicos de PostgreSQL pueden ser diferentes gracias a @map().
 
-        // Construimos los filtros de Prisma, creamos un objeto le llamamos where.
-        const where = {
-            estado: "disponible", // where es el objeto que Prisma utiliza para construir las condiciones de búsqueda en PostgreSQL
-        };
+        // Construimos los filtros de Prisma, creamos un objeto llamado where.
+        // Por defecto, el catálogo público solo muestra mascotas disponibles.
+        // Pero el admin mostrará todas.
+        const where = {};
 
-        // comprueba si hemos recibido un filtro de especie y, si es así, lo añade a la consulta de Prisma
+        if (!filtros.todosLosEstados) {
+            where.estado = filtros.estado ?? "disponible";
+        } else if (filtros.estado) {
+            where.estado = filtros.estado;
+        }
+
+        // Buscar mascotas por coincidencia parcial en el nombre.
+        if (nombre) {
+            where.nombre = {
+                contains: nombre,
+                mode: "insensitive",
+            };
+        }
+
+        // Comprueba si hemos recibido un filtro de especie y, si es así, lo añade a la consulta de Prisma.
         if (especieId !== undefined) {
             where.especieId = especieId;
         }
@@ -37,6 +53,17 @@ const MascotaModel = {
 
         if (tamano !== undefined) {
             where.tamano = tamano;
+        }
+
+        // Filtrar mascotas según tengan o no microchip.
+        if (microchip === "si") {
+            where.microchip = {
+                not: null,
+            };
+        }
+
+        if (microchip === "no") {
+            where.microchip = null;
         }
 
         // Filtramos por edad cuando se reciben límites.
@@ -67,10 +94,10 @@ const MascotaModel = {
         const [mascotas, total] = await Promise.all([
             prisma.mascota.findMany({
                 where,
-                include: { // include: Recupera información relacionada con otra tabla, como un join, queremos la relación con la especie
-                    especie: { // especie: es el nombre de la relación definida en nuestro modelo Prisma
+                include: { // include: Recupera información relacionada con otra tabla, como un join. Queremos la relación con la especie.
+                    especie: { // especie: es el nombre de la relación definida en nuestro modelo Prisma.
                         select: { // select: permite elegir qué campos queremos recuperar.
-                            nombre: true, // necesitamos el nombre de la especie perro gato...
+                            nombre: true, // necesitamos el nombre de la especie: perro, gato...
                         },
                     },
                 },
@@ -116,8 +143,8 @@ const MascotaModel = {
         return mascota !== null;
     },
 
-    // Obtener una mascota por su ID. findUnique(): devuelve un único registro o null si no existe. id String @id @default(uuid()) @db.Uuid es unico
-    // incluyendo su especie, el nombre, de la tabla especies.
+    // Obtener una mascota por su ID. findUnique(): devuelve un único registro o null si no existe. id String @id @default(uuid()) @db.Uuid es único.
+    // Incluyendo su especie, el nombre de la tabla especies.
     async findById(id) {
         return await prisma.mascota.findUnique({
             where: {
@@ -138,16 +165,16 @@ const MascotaModel = {
     // No enviamos fechaAlta: PostgreSQL utiliza el valor predeterminado now().
     // No enviamos estado: tiene el valor predeterminado disponible.
     async create(datosMascota) {
-        // Generamos un código interno único para la mascota porque podria tener mismas caracteristicas incluso nombre y ser otra mascota
+        // Generamos un código interno único para la mascota porque podría tener las mismas características, incluso nombre, y ser otra mascota.
         const codigoIdentificacion = `ADP-${new Date().getFullYear()}-${randomBytes(6).toString("hex").toUpperCase()}`;
 
         return await prisma.mascota.create({
             data: {
                 ...datosMascota,
-                codigoIdentificacion,
                 ...(datosMascota.microchip && {
                     microchip: datosMascota.microchip,
                 }),
+                codigoIdentificacion,
             },
         });
     },
@@ -177,17 +204,4 @@ const MascotaModel = {
 
 export default MascotaModel;
 
-/*
-[
-    {
-        id: "uuid...",
-        nombre: "Luna",
-        especieId: 1,
-        raza: "Labrador",
-        sexo: "hembra",
-        tamano: "grande",
-        // ...
-    }
-]
-*/
 

@@ -193,8 +193,16 @@ export const validarActualizarMascota = [
         .withMessage("El estado de la mascota no es válido")
 ];
 
-// Validaciones de los filtros del catálogo público.
+// Validaciones de los filtros del catálogo público y del listado administrativo.
 export const validarFiltrosMascotas = [
+    query("nombre")
+        .optional()
+        .trim()
+        .notEmpty()
+        .withMessage("El nombre de búsqueda no puede estar vacío")
+        .isLength({ max: 100 })
+        .withMessage("La búsqueda no puede superar los 100 caracteres"),
+
     query("especieId")
         .optional()
         .isInt({ min: 1 })
@@ -210,6 +218,16 @@ export const validarFiltrosMascotas = [
         .optional()
         .isIn(["pequeno", "mediano", "grande"])
         .withMessage("El tamaño no es válido"),
+
+    query("microchip")
+        .optional()
+        .isIn(["si", "no"])
+        .withMessage("El filtro de microchip no es válido"),
+
+    query("estado")
+        .optional()
+        .isIn(["disponible", "adoptada", "inactiva"])
+        .withMessage("El estado de la mascota no es válido"),
 
     query("edadMin")
         .optional()

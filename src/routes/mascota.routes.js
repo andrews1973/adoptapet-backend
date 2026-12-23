@@ -4,6 +4,7 @@ import { Router } from "express";
 // Controladores.
 import {
     getMascotas,
+    getMascotasAdmin,
     getMascotaById,
     createMascota,
     updateMascota,
@@ -29,6 +30,14 @@ router.get(
     validarFiltrosMascotas,
     validarCampos,
     getMascotas
+);
+
+// Obtener todas las mascotas para administración.
+router.get(
+    "/admin",
+    validarFiltrosMascotas,
+    validarCampos,
+    getMascotasAdmin
 );
 
 // Obtener una mascota por su ID.
