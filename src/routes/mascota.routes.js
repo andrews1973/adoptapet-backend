@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 
 // Controladores.
@@ -22,6 +21,11 @@ import {
     validarFiltrosMascotas
 } from "../middlewares/mascota.validators.js";
 
+// Middlewares de autenticación y autorización.
+import verificarToken from "../middlewares/verificarToken.js";
+import cargarUsuario from "../middlewares/cargarUsuario.js";
+import verificarAdmin from "../middlewares/verificarAdmin.js";
+
 const router = Router();
 
 // Obtener todas las mascotas.
@@ -35,6 +39,9 @@ router.get(
 // Obtener todas las mascotas para administración.
 router.get(
     "/admin",
+    verificarToken,
+    cargarUsuario,
+    verificarAdmin,
     validarFiltrosMascotas,
     validarCampos,
     getMascotasAdmin
@@ -51,6 +58,9 @@ router.get(
 // Crear una mascota.
 router.post(
     "/",
+    verificarToken,
+    cargarUsuario,
+    verificarAdmin,
     validarCrearMascota,
     validarCampos,
     createMascota
@@ -59,6 +69,9 @@ router.post(
 // Actualizar una mascota.
 router.put(
     "/:id",
+    verificarToken,
+    cargarUsuario,
+    verificarAdmin,
     validarIdMascota,
     validarActualizarMascota,
     validarCampos,
@@ -68,10 +81,12 @@ router.put(
 // Eliminar una mascota.
 router.delete(
     "/:id",
+    verificarToken,
+    cargarUsuario,
+    verificarAdmin,
     validarIdMascota,
     validarCampos,
     deleteMascota
 );
 
 export default router;
-

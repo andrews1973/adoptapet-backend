@@ -1,7 +1,5 @@
-
 import { Router } from "express";
 
-// Controladores.
 import {
     createSolicitud,
     getMisSolicitudes,
@@ -9,22 +7,26 @@ import {
     updateEstadoSolicitud
 } from "../controllers/solicitudAdopcion.controller.js";
 
-// Middleware de validación.
-import { validarCampos } from "../middlewares/validarCampos.js";
-
-// Validaciones de solicitudes.
 import {
-    validarIdMascotaSolicitud,
     validarIdSolicitud,
+    validarIdMascotaSolicitud,
     validarCrearSolicitud,
     validarActualizarEstadoSolicitud
 } from "../middlewares/solicitudAdopcion.validators.js";
+
+import { validarCampos } from "../middlewares/validarCampos.js";
+
+import verificarToken from "../middlewares/verificarToken.js";
+import cargarUsuario from "../middlewares/cargarUsuario.js";
+import verificarAdmin from "../middlewares/verificarAdmin.js";
 
 const router = Router();
 
 // Crear una solicitud de adopción para una mascota.
 router.post(
     "/mascotas/:mascotaId",
+    verificarToken,
+    cargarUsuario,
     validarIdMascotaSolicitud,
     validarCrearSolicitud,
     validarCampos,
@@ -34,18 +36,26 @@ router.post(
 // Obtener las solicitudes del usuario autenticado.
 router.get(
     "/mis-solicitudes",
+    verificarToken,
+    cargarUsuario,
     getMisSolicitudes
 );
 
 // Obtener todas las solicitudes para administración.
 router.get(
     "/admin",
+    verificarToken,
+    cargarUsuario,
+    verificarAdmin,
     getSolicitudesAdmin
 );
 
 // Aceptar o rechazar una solicitud.
 router.patch(
     "/:id/estado",
+    verificarToken,
+    cargarUsuario,
+    verificarAdmin,
     validarIdSolicitud,
     validarActualizarEstadoSolicitud,
     validarCampos,
@@ -53,4 +63,3 @@ router.patch(
 );
 
 export default router;
-

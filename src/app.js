@@ -5,6 +5,7 @@ import healthRoutes from "./routes/health.routes.js";
 import mascotaRoutes from "./routes/mascota.routes.js";
 import especieRoutes from "./routes/especie.routes.js";
 import solicitudAdopcionRoutes from "./routes/solicitudAdopcion.routes.js";
+import usuarioRoutes from "./routes/usuario.routes.js";
 
 // Creamos la aplicación Express.
 const app = express();
@@ -24,12 +25,17 @@ app.use("/api/v1/health", healthRoutes);
 app.use("/api/v1/mascotas", mascotaRoutes);
 app.use("/api/v1/especies", especieRoutes);
 app.use("/api/v1/solicitudes", solicitudAdopcionRoutes);
+app.use("/api/v1/usuarios", usuarioRoutes);
 
 export default app;
 
 /*
+SOLICITUDES
 POST	/api/v1/solicitudes/mascotas/:mascotaId
 GET	    /api/v1/solicitudes/mis-solicitudes
 GET	    /api/v1/solicitudes/admin
 PATCH	/api/v1/solicitudes/:id/estado
+
+REGISTRO
+POST http://localhost:3000/api/v1/usuarios/registro
 */
