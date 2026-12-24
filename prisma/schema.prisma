@@ -37,8 +37,8 @@ enum EstadoSolicitud {
   pendiente
   en_revision
   aceptada
-  rechazada
-  cancelada
+  rechazada // reservado par el futuro
+  cancelada // reservado para el futuro
 }
 
 enum TipoCita {
@@ -181,10 +181,11 @@ model Cita {
 }
 
 // ==========================================
-// HISTORIAL DE ESTADOS DE SOLICITUDES
+// HISTORIAL DE ESTADOS DE SOLICITUDES (para futura actualizacion)
 // registra cada cambio de estado de una solicitud de adpocion y la fecha en que se produjo pemitiendo consultar su evolución
 // Su finalidad es que podamos saber no solamente en qué estado se encuentra actualmente una solicitud, 
 // sino también qué estados ha tenido anteriormente y cómo ha evolucionado
+// La usare mas adelante cuando amplie el proyecto
 // ==========================================
 
 model HistorialEstadoSolicitud {
