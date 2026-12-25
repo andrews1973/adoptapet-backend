@@ -1,3 +1,4 @@
+
 import UsuarioModel from "../models/usuario.model.js";
 
 // Registrar el perfil de un usuario.
@@ -42,3 +43,14 @@ export const registrarUsuario = async (req, res) => {
         });
     }
 };
+
+// Obtener el perfil del usuario autenticado.
+export const obtenerPerfilUsuario = (req, res) => {
+    return res.status(200).json({
+        ok: true,
+        msg: "Perfil obtenido correctamente",
+        usuario: req.usuario
+    });
+};
+
+

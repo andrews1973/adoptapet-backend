@@ -16,6 +16,8 @@ const cargarUsuario = async (req, res, next) => {
             }
         });
 
+       // console.log("Usuario recuperado por Prisma:", usuario);
+
         // Comprobamos que el usuario tenga un perfil en nuestra base de datos.
         if (!usuario) {
             return res.status(403).json({
