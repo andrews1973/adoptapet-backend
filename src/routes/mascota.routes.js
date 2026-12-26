@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 
 // Controladores.
@@ -25,6 +26,9 @@ import {
 import verificarToken from "../middlewares/verificarToken.js";
 import cargarUsuario from "../middlewares/cargarUsuario.js";
 import verificarAdmin from "../middlewares/verificarAdmin.js";
+
+// Middleware para subir imágenes.
+import subirImagen from "../middlewares/subirImagen.js";
 
 const router = Router();
 
@@ -61,6 +65,7 @@ router.post(
     verificarToken,
     cargarUsuario,
     verificarAdmin,
+    subirImagen.single("imagen"),
     validarCrearMascota,
     validarCampos,
     createMascota
@@ -73,6 +78,7 @@ router.put(
     cargarUsuario,
     verificarAdmin,
     validarIdMascota,
+    subirImagen.single("imagen"),
     validarActualizarMascota,
     validarCampos,
     updateMascota

@@ -1,6 +1,9 @@
 
+
 import MascotaModel from "../models/mascota.model.js";
 import { construirFiltrosMascotas } from "../helpers/mascota.helper.js";
+import subirImagenCloudinary from "../services/imagen.service.js";
+
 // ========================================
 // OBTENER TODAS LAS MASCOTAS
 // ========================================
@@ -127,7 +130,6 @@ export const createMascota = async (req, res) => {
             tamano,
             fechaNacimiento,
             descripcion,
-            imagenUrl,
             microchip
         } = req.body;
 
@@ -152,6 +154,11 @@ export const createMascota = async (req, res) => {
                 });
             }
         }
+
+        // Subimos la imagen a Cloudinary si se ha enviado.
+        const imagenUrl = req.file
+            ? await subirImagenCloudinary(req.file)
+            : null;
 
         const datosMascota = {
             nombre,
@@ -208,7 +215,6 @@ export const updateMascota = async (req, res) => {
             microchip,
             fechaNacimiento,
             descripcion,
-            imagenUrl,
             estado
         } = req.body;
 
@@ -249,6 +255,11 @@ export const updateMascota = async (req, res) => {
                 });
             }
         }
+
+        // Subimos la nueva imagen a Cloudinary si se ha enviado.
+        const imagenUrl = req.file
+            ? await subirImagenCloudinary(req.file)
+            : undefined;
 
         // Construimos los datos que vamos a actualizar.
         const datosMascota = {
